@@ -1,0 +1,1 @@
+reduce .[] as $_ ({}; .["\($_)"] += 1) | to_entries | sort_by(.value) | reverse[0:3] | map(.key | tonumber) | reduce .[] as $_ (1; $_ * .)
