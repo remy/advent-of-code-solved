@@ -19,9 +19,9 @@ def find_rotation:
       . + (reduce range($input.x; $input.width - $input.x) as $x (
         0;
         if $input.grid[$input.y + $y_offset][$x] == "#"
-          . + 1
+          # vector is: $y_offset + ($x - $input.x)
 
-          # TODO now find the down & down+right at the same distance ($x - $input.x)
+          # now using the vector, rotate until down and down + right are found
         end
       ))
     )
