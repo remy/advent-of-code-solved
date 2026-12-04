@@ -12,52 +12,44 @@ def log(s): . as $_ | [s] | debug | $_;
 
 def find_rotation:
   . as $input |
-  if $input.x > 0 then
-    reduce range(0; $input.x) as $y_offset (
+  if $input.grid[$input.y][$input.x] == "#" then
+    # log("1 @ y\($input.y)x\($input.x)") |
+    reduce range(0; $input.x + 1) as $y_offset (
       0;
       # check if there's a tree on the x..length,y+offset
-      . + (reduce range($input.x; $input.width - $input.x) as $x (
+      . + (reduce range($input.x + 1; $input.width) as $x (
         0;
-        if $input.grid[$input.y + $y_offset][$x] == "#"
+          # log("2 ? y\($input.y)x\($input.x) > y\($input.y + $y_offset)x\($x)") |
+        if $input.grid[$input.y + $y_offset][$x] == "#" then
           # vector is: $y_offset + ($x - $input.x)
+          # log("2 @ y\($input.y + $y_offset)x\($x)") |
+          ($input.y + $y_offset) as $y |
+          ($y_offset * -1) as $x_offset |
+          ($x - $input.x) as $y_offset |
 
+          if $input.grid[$input.y + $y_offset][$input.x + $x_offset] == "#" then
+            # log("3 @ y\($input.y + $y_offset)x\($input.x + $x_offset)") |
+            if $input.grid[$y + $y_offset][$x + $x_offset] == "#" then
+              # log("4") |
+              # log(">>> y\($input.y)x\($input.x) > y\($y + $y_offset)x\($x + $x_offset)") |
+              . + 1
+            end
+          end
           # now using the vector, rotate until down and down + right are found
         end
       ))
     )
-  end
-end
-
-def find_square($size):
-  . as $input |
-  false |
-  if $input.grid[$input.y][$input.x] == "#" then
-    # look right
-    if $input.grid[$input.y][$input.x + $size] == "#" then
-      # look down
-      if $input.grid[$input.y + $size][$input.x] == "#" then
-        # look left
-        if $input.grid[$input.y + $size][$input.x + $size] == "#" then
-          true
-        end
-      end
-    end
+  else
+    0
   end
 ;
 
 def get_range($x; $length): range(1; ($length - $x));
 
-def check_row($y):
-  . + { y: $y } | . as $input |
+def check_row:
+  . as $input |
   reduce range(0; .width - 1) as $x (
-    0;
-    . + ($input | reduce get_range($x; $input.width) as $size (
-      0;
-      if ($input + { x: $x } | find_square($size) == true) then
-        # log("y\($y) x\($x) \($size + 1)") |
-        . + 1
-      end
-    ))
+    0;. + ($input + { x: $x } | find_rotation)
   )
 ;
 
@@ -71,5 +63,5 @@ def check_row($y):
 } | . as $input |
 reduce range(0; .height) as $y (
   0;
-  . + ($input | check_row($y))
+  . + ($input + { y: $y } | check_row)
 )
