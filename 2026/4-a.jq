@@ -1,3 +1,14 @@
+# Useful jq to test query and match
+#
+# input as $input | input as $test |
+# $input | gsub("\\?+$"; ""; "g") | gsub("\\?"; "."; "g") | . as $input |
+# ($test * 10)[0:$input | length] | test($input)
+#
+# Input is (with raw + null):
+#
+# ?rv??yb
+# brv??y
+
 def log(s): . as $_ | [s] | debug | $_;
 
 def count:
