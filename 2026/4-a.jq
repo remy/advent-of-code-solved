@@ -49,25 +49,29 @@ def count:
         $unique_length + 1
       end
     else
-      ($input | [match("\\?+"; "g")]) as $matches |
+      ($input | [match("\\?+"; "g")]) as $q_matches |
       # more complex path
       # notes:
       # - all the trailing ? we can ignore
 
       #  ("ovyvo" * 3)[0:$input | length] | test($input)
 
+      # if there's on
+      if ($q_matches | length == 1) and (.[0] == "?") then
+        2 | until($length % . != 1; . += 1)
+
       # if all the ? are at the start, count them
       # then just grab that number from the end
       # insert as the pattern
-      if (.[0] == "?") and ([$input | match("[?]+"; "g").string]) then
+      elif (.[0] == "?") and ([$input | match("[?]+"; "g").string]) then
         $input |
         (match("[^?]+").offset) as $count |
         # take the count from the end, insert it at the front, and re-count
-        (.[-$count:] | gsub("\\?+"; "r")) + .[$count:-$count] | count($input)
+        (.[-$count:] | gsub("\\?+"; "o")) + .[$count:-$count] | debug | count($input)
 
       elif .[0] == "?" then
         $input
-      elif ($matches | length == 1) and ($length == (2 + $matches[0].length)) then
+      elif ($q_matches | length == 1) and ($length == (2 + $q_matches[0].length)) then
         2 | until($length % . != 1; . += 1)
       else
         # if the first chars are NOT ?, then these
