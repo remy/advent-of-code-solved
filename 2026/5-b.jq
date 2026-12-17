@@ -1,3 +1,5 @@
+def log(s): . as $_ | [s] | debug | $_;
+
 def process($cmd):
   . as $input |
   if $cmd == "bksp" then
@@ -19,16 +21,61 @@ def process($cmd):
   tonumber
 ;
 
+def process($input; $cmd):
+  $input | process($cmd)
+;
+
+def process_cmds($input):
+  reduce $input[] as $cmd (
+    0;
+    process($cmd)
+  )
+;
+
+
 def main:
   input |
   .[1:-1] |
   gsub("\\s"; ""; "g") |
   split("][") |
   . as $input |
-  0 | while (
-    $input[.];
-    .+1
+  {
+    seen: [], #map(process(0; .)) | unique,
+    todo: map(select(length == 1)),
+    input: .
+  }
+  | until(
+    .todo | length == 0; # condition
+    # next
+    . as $_ |
+    .todo[0] as $todo |
+
+    # until the result is the same again
+    # add something from the input, and
+    # process
+    . + { last: null, current: -1, cmd: [$todo] } |
+    until(
+      .last == .current; # condition
+      # next
+      .last = .current |
+      .cmd += $input[0:1] |
+      .current = process_cmds(.cmd) |
+      .seen += [.current]
+    ) |
+
+    # end state
+    . + {
+      todo: .todo[1:],
+      seen: .seen | unique
+    }
   )
+  #   [.] as $first |
+
+
+
+  #   [$first] + ($input | combinations(2))
+
+  # )
 
 # # for each number, generate combinations for
 # # untold number of variations with the remainder
